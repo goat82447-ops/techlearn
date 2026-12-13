@@ -262,15 +262,15 @@ test("payment activation matches stored purchases and remains idempotent after a
   const student = await login();
   const id = crypto.randomUUID();
   await db.collection("payments").insertOne({ id, user_id: student.user.id, provider: "stripe",
-    provider_reference: "checkout-verified", tier: "Pro", status: "pending", amount_minor: 500000, currency: "INR" });
+    provider_reference: "checkout-verified", tier: "Pro", status: "pending", amount_minor: 19900, currency: "INR" });
   await assert.rejects(markPaymentPaid("stripe", "checkout-verified", id, "Pro", student.user.id, 100000, "INR"));
   assert.equal(db.collection("payments").rows[0].status, "pending");
   assert.deepEqual(await getEntitlements(student.user.id), []);
-  await markPaymentPaid("stripe", "checkout-verified", id, "Pro", student.user.id, 500000, "INR");
+  await markPaymentPaid("stripe", "checkout-verified", id, "Pro", student.user.id, 19900, "INR");
   assert.equal(db.collection("payments").rows[0].status, "paid");
   assert.equal((await getEntitlements(student.user.id))[0].tier, "Pro");
   db.collection("entitlements").rows[0].active = false;
-  await markPaymentPaid("stripe", "checkout-verified", id, "Pro", student.user.id, 500000, "INR");
+  await markPaymentPaid("stripe", "checkout-verified", id, "Pro", student.user.id, 19900, "INR");
   assert.deepEqual(await getEntitlements(student.user.id), []);
 });
 

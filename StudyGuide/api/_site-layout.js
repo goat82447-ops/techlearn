@@ -7,25 +7,25 @@ const { renderTrainingDirectory } = require("./_training-catalog");
 
 const PRIMARY = [
   ["index.html", "Home"],
-  ["Subject-QA.html", "Interview Q&A"],
-  ["AI-Interview.html", "AI Interviews"],
-  ["Membership.html", "Pricing", "site-pin-button"],
+  ["Subjects.html", "Browse topics"],
+  ["Membership.html", "Plans & pricing", "site-pin-button"],
 ];
 const GROUPS = [
-  ["Learn", [
-    ["Subjects.html", "Browse all topics"],
+  ["Learn", "Courses, lessons and guided study paths.", [
     ["Courses.html", "Courses", "nav-course-link"],
     ["Concepts.html", "Concepts", "nav-concept-link"],
     ["Fullstack-Angular-Dotnet.html", "Angular + .NET: 0-5 years"],
-    ["My-Learning.html", "My Learning"],
+    ["My-Learning.html", "My Learning dashboard"],
     ["Student-Plan.html", "Student study planner"],
     ["Expert-Plan.html", "Experienced developer path"],
     ["Coaching.html", "1:1 Coaching"],
   ]],
-  ["Practice", [
+  ["Practice", "Interview questions, coding and mock interviews.", [
+    ["Subject-QA.html", "Interview Q&A"],
+    ["Company-Interviews.html", "Company Interviews"],
+    ["AI-Interview.html", "AI Interview practice"],
     ["DSA.html", "DSA + Compiler"],
     ["React-Machine-Coding.html", "Frontend Coding"],
-    ["Company-Interviews.html", "Company Interviews"],
     ["Interview-Preparation.html", "Interview Preparation"],
     ["Interview-Studio.html", "Interview Studio"],
     ["Visual-Interview-Memory-Lab.html", "Visual Interview Memory Lab"],
@@ -71,11 +71,11 @@ function renderLink([href, label, className], page, badges = false, current = tr
 }
 
 function renderHeader(page, mainId) {
-  const groups = GROUPS.map(([heading, links]) => {
+  const groups = GROUPS.map(([heading, description, links]) => {
     const active = links.some(([href]) => href.toLowerCase() === page);
     return `<details class="site-nav-group"${active ? ' data-current-section="true"' : ""}>
-        <summary>${heading} <span class="site-chevron" aria-hidden="true"></span></summary>
-        <div class="site-group-panel">${links.map(item => renderLink(item, page, true)).join("")}</div>
+        <summary aria-label="${heading} menu">${heading} <span class="site-chevron" aria-hidden="true"></span></summary>
+        <div class="site-group-panel"><p class="site-group-intro">${escapeHtml(description)}</p>${links.map(item => renderLink(item, page, true)).join("")}</div>
       </details>`;
   }).join("\n      ");
   return `<a class="site-skip-link" href="#${escapeHtml(encodeURIComponent(mainId))}">Skip to content</a>
@@ -84,10 +84,15 @@ function renderHeader(page, mainId) {
     <a class="site-brand" href="/index.html" aria-label="KR7Tech home">KR7<span>Tech</span></a>
     <button class="site-menu-toggle" type="button" aria-controls="site-primary-navigation" aria-expanded="false" hidden>Menu</button>
     <nav id="site-primary-navigation" class="site-primary-nav topnav" aria-label="Main navigation">
-      ${PRIMARY.slice(0, 2).map(item => renderLink(item, page)).join("\n      ")}
+      <form class="site-nav-search" role="search" aria-label="Search learning topics" action="/Subjects.html" method="get">
+        <label class="site-search-label" for="site-nav-query">Search learning topics</label>
+        <div><input id="site-nav-query" name="q" type="search" maxlength="160" placeholder="Search topics (e.g. Angular, C#, SQL)" /><button type="submit">Search</button></div>
+      </form>
+      ${renderLink(PRIMARY[0], page)}
+      ${renderLink(PRIMARY[1], page)}
       ${groups}
-      ${PRIMARY.slice(2).map(item => renderLink(item, page)).join("\n      ")}
-      <a class="site-account-link" href="/Account.html"${page === "account.html" ? ' aria-current="page"' : ""}>Account</a>
+      ${renderLink(PRIMARY[2], page)}
+      <a class="site-account-link" href="/Account.html"${page === "account.html" ? ' aria-current="page"' : ""}>Account / sign in</a>
     </nav>
     <div class="site-header-actions">
       <button class="site-theme-toggle" type="button" data-theme-toggle aria-label="White theme" aria-pressed="false" title="Switch to white theme" hidden>
@@ -107,18 +112,18 @@ function renderHeader(page, mainId) {
 function renderOffer() {
   const offers = planOffers();
   const price = tier => new Intl.NumberFormat("en-IN").format(offers[tier].amount);
-  return `<aside class="site-offer" aria-label="Membership offer"><strong>Grab ${offers.Go.discountPercent}% off Go &amp; Pro</strong>
+  return `<aside class="site-offer" aria-label="Membership plans"><strong>Simple one-time plans</strong>
     <span>Go INR ${price("Go")} &middot; Pro INR ${price("Pro")} &middot; One-time INR purchases only</span>
-    <a href="/Membership.html#purchase">Grab the offer</a></aside>`;
+    <a href="/Membership.html#purchase">View plans</a></aside>`;
 }
 
 function renderFooter(page) {
   const groups = [
-    ["Learn", GROUPS[0][1]],
-    ["Practice", [PRIMARY[1], PRIMARY[2], ...GROUPS[1][1]]],
+    ["Learn", [PRIMARY[1], ...GROUPS[0][2]]],
+    ["Practice", [...GROUPS[1][2]]],
     ["Connect", CONNECT],
-    ["Support", [["Contact.html", "Contact support"], ["Purchase.html", "My purchases"], PRIMARY[3],
-      ["Account.html", "Account"], ["Terms.html", "Terms of use"], ["Refund.html", "Payments & refunds"], ["Privacy.html", "Privacy"]]],
+    ["Support", [["Contact.html", "Contact support"], ["Purchase.html", "My purchases"], ["Account.html", "Account"],
+      ["Terms.html", "Terms of use"], ["Refund.html", "Payments & refunds"], ["Privacy.html", "Privacy"]]],
   ];
   return `<footer class="site-footer" data-site-footer>
   <div class="site-footer-inner">
@@ -216,7 +221,7 @@ function renderSiteLayout(html, filename) {
   }
   if (main) {
     if (!attribute(main, "id")) insert(main.sourceCodeLocation.startTag.endOffset - 1, ' id="site-main-content" tabindex="-1"');
-    const label = [...PRIMARY, ...GROUPS.flatMap(([, links]) => links), ...CONNECT, ["Account.html", "Account"],
+    const label = [...PRIMARY, ...GROUPS.flatMap(([, , links]) => links), ...CONNECT, ["Account.html", "Account"],
       ["Purchase.html", "My purchases"], ["Terms.html", "Terms of use"], ["Refund.html", "Payments & refunds"], ["Contact.html", "Contact support"]]
       .find(([href]) => href.toLowerCase() === page)?.[1] || GUIDE_NAMES[page];
     if (page !== "index.html" && label) {

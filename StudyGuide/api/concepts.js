@@ -24,7 +24,7 @@ module.exports = async function handler(req, res) {
     const tier = membershipTier(entitlements);
     const premium = tier === "Pro";
     if (lesson && !premium && !granted) {
-      return res.status(403).json({ error: "Enter the PIN separately for this Pro concept lesson." });
+      return res.status(403).json({ error: "Enter the PIN once to unlock the remaining Pro lessons." });
     }
     return res.status(200).json({
       ...(lesson ? { lesson } : {

@@ -132,7 +132,7 @@ test("local test access rejects expired and tampered cookies", () => {
   }), false);
 });
 
-test("a short localhost PIN grants only the selected resource without creating a session", async () => {
+test("a short localhost PIN creates one session and grants other selected resources without prompting again", async () => {
   configure();
   const pin = String(require("node:crypto").randomInt(1000, 10000));
   process.env.LOCAL_PRO_ACCESS_PIN = pin;
@@ -142,9 +142,19 @@ test("a short localhost PIN grants only the selected resource without creating a
   await localProAccess(req, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.verified, true);
-  assert.equal(res.headers["Set-Cookie"], undefined);
+  assert.match(res.headers["Set-Cookie"], /^kr7_local_pro=/);
   const granted = { headers: { host: "localhost:3000", "x-pro-grant": res.body.grant } };
   assert.equal(consumeGrant(granted, "subject:EF Core:question-12"), false);
   assert.equal(consumeGrant(granted, req.body.resource), true);
   assert.equal(consumeGrant(granted, req.body.resource), false);
+
+  const cookie = res.headers["Set-Cookie"].split(";")[0];
+  const secondRes = mockResponse();
+  await localProAccess({
+    method: "POST",
+    headers: { host: "localhost:3000", cookie },
+    body: { resource: "subject:EF Core:question-12" },
+  }, secondRes);
+  assert.equal(secondRes.statusCode, 200);
+  assert.equal(secondRes.body.verified, true);
 });

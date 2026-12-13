@@ -190,7 +190,7 @@ test("account, membership and logout journey uses real handlers, signed webhooks
   }
 
   await t.test("Go activates only after the signed payment and cannot be purchased twice", async () => {
-    await pay("Go", 75000);
+    await pay("Go", 9900);
     const questions = await learner.request("/api/questions?topic=C%23%20%2F%20.NET");
     assert.equal(questions.status, 200);
     assert.ok(questions.json.questions.length > 10);
@@ -214,7 +214,7 @@ test("account, membership and logout journey uses real handlers, signed webhooks
   });
 
   await t.test("Pro activates full patterns and purchase history contains only the owning account's records", async () => {
-    await pay("Pro", 250000);
+    await pay("Pro", 19900);
     const lesson = await learner.request("/api/concepts?id=micro-pattern-strategy");
     assert.equal(lesson.status, 200);
     assert.match(lesson.json.lesson.example, /PercentageDiscount/);
@@ -225,7 +225,7 @@ test("account, membership and logout journey uses real handlers, signed webhooks
     const purchases = await learner.request("/api/purchases");
     assert.equal(purchases.status, 200);
     assert.equal(purchases.json.plan, "Pro");
-    assert.deepEqual(purchases.json.purchases.map(row => row.amountMinor).sort((a, b) => a - b), [75000, 250000]);
+    assert.deepEqual(purchases.json.purchases.map(row => row.amountMinor).sort((a, b) => a - b), [9900, 19900]);
     assert.doesNotMatch(purchases.text, /provider_reference|passwordHash/);
     assert.equal(db.collection("entitlements").rows.length, 2);
     const other = client();

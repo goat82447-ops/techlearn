@@ -75,10 +75,10 @@ test("PayPal Pro readiness does not depend on retired tier prices and requires a
   }
   const initial = await config();
   assert.equal(initial.providers.paypal, true);
-  assert.equal(initial.plans.Go, 750);
-  assert.equal(initial.plans.Pro, 2500);
-  assert.deepEqual(initial.planOffers.Go, { currency:"INR", regularAmount:1500, amount:750, discountPercent:50 });
-  assert.deepEqual(initial.planOffers.Pro, { currency:"INR", regularAmount:5000, amount:2500, discountPercent:50 });
+  assert.equal(initial.plans.Go, 99);
+  assert.equal(initial.plans.Pro, 199);
+  assert.deepEqual(initial.planOffers.Go, { currency:"INR", regularAmount:99, amount:99, discountPercent:0 });
+  assert.deepEqual(initial.planOffers.Pro, { currency:"INR", regularAmount:199, amount:199, discountPercent:0 });
   assert.equal(initial.paypalAmounts.Pro, "19.00");
   assert.equal(initial.paypalTiers.Go, false);
   process.env.PAYPAL_PRO_USD = "0.00";

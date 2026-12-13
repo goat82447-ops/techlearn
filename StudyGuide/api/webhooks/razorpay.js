@@ -6,6 +6,7 @@ const {
   sendError,
 } = require("../_shared");
 const crypto = require("node:crypto");
+const { tierAmount } = require("../_pricing");
 
 async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).send("Method not allowed.");
@@ -24,6 +25,11 @@ async function handler(req, res) {
       if (link.reference_id !== notes.payment_id) {
         return res.status(400).send("Razorpay purchase references do not match.");
       }
+      if (!["Go", "Pro"].includes(notes.tier) ||
+          link.currency !== "INR" ||
+          link.amount_paid !== tierAmount(notes.tier)) {
+        return res.status(400).send("Razorpay payment amount or tier does not match the purchase.");
+      }
       await markPaymentPaid(
         "razorpay",
         link.id,
@@ -32,6 +38,26 @@ async function handler(req, res) {
         notes.user_id,
         link.amount_paid,
         link.currency,
+      );
+    }
+    if (event.event === "qr_code.credited") {
+      const qr = event.payload?.qr_code?.entity;
+      const payment = event.payload?.payment?.entity;
+      const notes = qr?.notes || payment?.notes || {};
+      if (!["Go", "Pro"].includes(notes.tier) ||
+          !Number.isSafeInteger(payment?.amount) ||
+          payment.amount !== tierAmount(notes.tier) ||
+          payment.currency !== "INR") {
+        return res.status(400).send("Razorpay QR payment amount or tier does not match.");
+      }
+      await markPaymentPaid(
+        "razorpay",
+        qr?.id,
+        notes.payment_id,
+        notes.tier,
+        notes.user_id,
+        payment.amount,
+        payment.currency,
       );
     }
     return res.status(200).send("ok");

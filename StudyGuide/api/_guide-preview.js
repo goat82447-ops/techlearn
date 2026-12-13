@@ -69,10 +69,10 @@ function dataVariable(source, name) {
 }
 
 function dsaPreviewHtml(html) {
-  const document = parse(html, { sourceCodeLocationInfo: true });
-  const scripts = descendants(document, node => node.tagName === "script" && !node.attrs?.some(attr => attr.name === "src"));
-  for (const script of scripts) {
-    const source = text(script);
+  const scriptPattern = /<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi;
+  let match;
+  while ((match = scriptPattern.exec(html)) !== null) {
+    const source = match[1];
     const ast = acorn.parse(source, { ecmaVersion: "latest" });
     const declaration = ast.body.flatMap(node => node.declarations || [])
       .find(node => node.id.name === "problems");
@@ -81,9 +81,12 @@ function dsaPreviewHtml(html) {
     const preview = problems.map((problem, index) => index < FREE_ITEMS_PER_TOPIC ? problem
       : { title: `Pro problem ${index + 1}`, pattern: "Pro practice", locked: true });
     const serialized = JSON.stringify(preview).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
-    const start = script.sourceCodeLocation.startTag.endOffset;
-    return html.slice(0, start + declaration.init.start) + serialized +
-      html.slice(start + declaration.init.end);
+    const scriptContentStart = match.index + match[0].indexOf(">") + 1;
+    const start = scriptContentStart + declaration.init.start;
+    const end = scriptContentStart + declaration.init.end;
+    const placeholder = '<aside class="guide-pro-placeholder"><strong>Pro coding practice</strong><p>Sign in with verified Pro access to unlock the remaining DSA problems and solutions.</p></aside>';
+    const replaced = html.slice(0, start) + serialized + html.slice(end);
+    return replaced.replace(/<\/main\s*>/i, `${placeholder}</main>`);
   }
   throw new Error("DSA preview data is missing; private guide cannot be served.");
 }

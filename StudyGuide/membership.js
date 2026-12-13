@@ -47,6 +47,11 @@
   const plan = document.getElementById("membership-plan");
   const price = document.getElementById("membership-price");
   const adminContact = document.getElementById("membership-admin-contact");
+  const qrPanel = document.getElementById("membership-qr-panel");
+  const qrImage = document.getElementById("membership-qr-image");
+  const qrDescription = document.getElementById("membership-qr-description");
+  const qrOpen = document.getElementById("membership-qr-open");
+  const qrClose = document.getElementById("membership-qr-close");
   const offerNote = document.getElementById("membership-offer-note");
   const account = document.getElementById("membership-account");
   const button = document.getElementById("membership-buy");
@@ -69,10 +74,10 @@
     if (offerNote) {
       const offer = configuration?.planOffers?.[plan.value];
       offerNote.textContent = choice?.currency === "USD"
-        ? "PayPal is separately priced in USD. The 50% INR offer does not apply to this payment method."
+        ? "PayPal is separately priced in USD; the INR Go and Pro prices do not apply."
         : choice && offer?.currency === "INR" && offer.amount === choice.amount
-          ? `${offer.discountPercent}% off the regular INR ${new Intl.NumberFormat("en-IN").format(offer.regularAmount)} price. Applied automatically; no coupon required.`
-          : "The 50% offer applies to INR checkouts only; PayPal USD prices are separate.";
+          ? `Fixed INR ${new Intl.NumberFormat("en-IN").format(offer.amount)} one-time ${plan.value} price.`
+          : "Go costs INR 99 and Pro costs INR 199. PayPal USD prices are separate.";
     }
     const included = currentPlan === "Pro" || currentPlan === plan.value;
     account.textContent = included ? `Your ${currentPlan} membership already includes this access. Open My Learning to continue.`
@@ -84,6 +89,7 @@
       signIn.textContent = cookieAccount ? "View my account" : "Create account / Log in";
     }
     button.disabled = busy || !choice || included || !(cookieAccount || token());
+    button.textContent = choice?.provider === "razorpay" ? "Show QR and pay" : "Continue to payment";
   }
 
   function updatePlan() {
@@ -142,7 +148,21 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Checkout could not be created. Please try again.");
-      window.location.assign(checkoutUrl(result.checkoutUrl));
+      const url = checkoutUrl(result.checkoutUrl);
+      if (choice.provider === "razorpay" && typeof result.qrCode === "string" &&
+          (result.qrCode.startsWith("data:image/png;base64,") || result.qrCode.startsWith("https://"))) {
+        qrImage.src = result.qrCode;
+        qrDescription.textContent = `Scan to pay INR ${choice.amount.toLocaleString("en-IN")} for ${plan.value}.`;
+        qrOpen.href = url;
+        qrPanel.hidden = false;
+        qrPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+        status.textContent = "QR ready. Scan it or open Razorpay checkout, then wait for payment verification.";
+        busy = false;
+        plan.disabled = false;
+        updatePlan();
+      } else {
+        window.location.assign(url);
+      }
     } catch (error) {
       status.textContent = error.message || "Checkout could not be created. No access has been granted.";
       checkoutFailed = true;
@@ -150,6 +170,10 @@
       plan.disabled = false;
       updatePlan();
     }
+  });
+  qrClose?.addEventListener("click", () => {
+    qrPanel.hidden = true;
+    status.textContent = "Choose another payment method or reopen the Razorpay QR.";
   });
 
   fetch("/api/config", { cache: "no-store" }).then(async response => {

@@ -225,8 +225,8 @@ PIN-only access does not require Supabase; checkout and paid-account access do.
 
 Before enabling Go/Pro purchases, manually apply `supabase/membership-plans.sql`
 to fresh or existing databases after the base schema. No database changes are
-applied by the website build. The current 50% INR offer charges Go INR 750
-(regular 1,500) and Pro INR 2,500 (regular 5,000), one-time. Prices and offer
+applied by the website build. The current fixed INR pricing charges Go INR 99
+and Pro INR 199, one-time. Prices and offer
 metadata come from `api/_pricing.js`. Review both advertised and charged amounts
 before publishing a price change; do not rewrite historical purchases.
 Go includes complete subject and company Interview Q&A only. Pro includes all

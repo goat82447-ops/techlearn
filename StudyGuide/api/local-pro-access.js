@@ -44,12 +44,19 @@ module.exports = async function handler(req, res) {
   }
 
   const pin = req.body?.pin;
+  if (req.body?.resource !== undefined && typeof pin !== "string" && hasLocalProAccess(req)) {
+    try { return res.status(200).json({ verified: true, grant: createGrant(req, req.body.resource) }); }
+    catch { return res.status(400).json({ error: "Choose a supported Pro question or lesson." }); }
+  }
   if (typeof pin !== "string" || !safeEqualText(pin, process.env.LOCAL_PRO_ACCESS_PIN)) {
     return res.status(401).json({ error: "The testing PIN is incorrect." });
   }
   if (req.body?.resource !== undefined) {
-    try { return res.status(200).json({ verified: true, grant: createGrant(req, req.body.resource) }); }
-    catch { return res.status(400).json({ error: "Choose a supported Pro question or lesson." }); }
+    try {
+      const expiresAt = Math.floor(Date.now() / 1000) + ACCESS_TTL_SECONDS;
+      setCookie(res, localProCookieValue(expiresAt), ACCESS_TTL_SECONDS);
+      return res.status(200).json({ verified: true, grant: createGrant(req, req.body.resource), expiresAt });
+    } catch { return res.status(400).json({ error: "Choose a supported Pro question or lesson." }); }
   }
 
   const expiresAt = Math.floor(Date.now() / 1000) + ACCESS_TTL_SECONDS;

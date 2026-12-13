@@ -1,7 +1,7 @@
 "use strict";
 
-const REGULAR_MINOR = Object.freeze({ L1:50000, L2:50000, L3:50000, Go:150000, Pro:500000 });
-const DISCOUNT_PERCENT = 50;
+const REGULAR_MINOR = Object.freeze({ L1:50000, L2:50000, L3:50000, Go:9900, Pro:19900 });
+const DISCOUNT_PERCENT = 0;
 
 function tierAmount(tier) {
   const regular = Object.hasOwn(REGULAR_MINOR, tier) ? REGULAR_MINOR[tier] : null;

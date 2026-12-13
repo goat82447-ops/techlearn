@@ -46,10 +46,16 @@
   });
   const topicSearch = document.getElementById("interview-topic-search");
   function filterDirectory() {
-    const matching = new Set(filterSubjects(topicSearch?.value || "").map(subject => subject.topic));
+    const query = topicSearch?.value || "";
+    const matching = new Set(filterSubjects(query).map(subject => subject.topic));
     subjectNotes?.querySelectorAll("a").forEach(link => {
       link.hidden = !matching.has(link.dataset.interviewSubject);
     });
+    const memoryLink = document.querySelector(".interview-memory-link");
+    if (memoryLink) {
+      const words = query.trim().toLocaleLowerCase();
+      memoryLink.hidden = Boolean(words) && !("visual interview memory lab c# .net visual questions".includes(words));
+    }
     const count = document.getElementById("interview-topic-count");
     if (count) count.textContent = matching.size
       ? `${matching.size} topic${matching.size === 1 ? "" : "s"}`

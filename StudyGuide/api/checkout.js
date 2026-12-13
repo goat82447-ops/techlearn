@@ -8,15 +8,44 @@ const {
   tierAmount,
 } = require("./_shared");
 const { salesReady, purchaseReturn } = require("./_commerce");
+const QRCode = require("qrcode");
 
 async function createRazorpayLink({ tier, user, paymentId }) {
   const keyId = required("RAZORPAY_KEY_ID");
   const keySecret = required("RAZORPAY_KEY_SECRET");
   const amount = tierAmount(tier);
+  const authorization = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`;
+
+  const qrResponse = await fetch("https://api.razorpay.com/v1/payments/qr_codes", {
+    method: "POST",
+    headers: {
+      Authorization: authorization,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      type: "upi_qr",
+      name: `KR7Tech ${tier}`,
+      usage: "single_use",
+      fixed_amount: true,
+      payment_amount: amount,
+      description: `KR7Tech ${tier} membership`,
+      close_by: Math.floor(Date.now() / 1000) + 30 * 60,
+      notes: { payment_id: paymentId, user_id: user.id, tier },
+    }),
+  });
+  const qrPayload = await qrResponse.json();
+  if (qrResponse.ok && qrPayload.id && qrPayload.image_url) {
+    return {
+      url: qrPayload.short_url || qrPayload.image_url,
+      reference: qrPayload.id,
+      qrCode: qrPayload.image_url,
+    };
+  }
+
   const response = await fetch("https://api.razorpay.com/v1/payment_links", {
     method: "POST",
     headers: {
-      Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
+      Authorization: authorization,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -33,7 +62,12 @@ async function createRazorpayLink({ tier, user, paymentId }) {
   });
   const payload = await response.json();
   if (!response.ok || !payload.short_url) throw new Error(`Razorpay checkout creation failed: ${JSON.stringify(payload)}`);
-  return { url: payload.short_url, reference: payload.id };
+  const qrCode = await QRCode.toDataURL(payload.short_url, {
+    width: 320,
+    margin: 2,
+    errorCorrectionLevel: "M",
+  });
+  return { url: payload.short_url, reference: payload.id, qrCode };
 }
 
 async function createStripeSession({ tier, user, paymentId }) {
@@ -177,7 +211,10 @@ module.exports = async function handler(req, res) {
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({ provider_reference: checkout.reference }),
     });
-    return res.status(200).json({ checkoutUrl: checkout.url });
+    return res.status(200).json({
+      checkoutUrl: checkout.url,
+      ...(provider === "razorpay" && checkout.qrCode ? { qrCode: checkout.qrCode } : {}),
+    });
   } catch (error) {
     return sendError(res, error);
   }

@@ -156,7 +156,7 @@ function renderPreviewPage(page, html, directory) {
         <a class="button secondary" href="/">Back to KR7Tech</a>
         <a class="button secondary" href="/Student-Plan.html">Student Plan</a>
       </div>
-      <p class="note">Enter the PIN separately for each Pro question or lesson. Opening one item does not unlock other items or topics.</p>
+      <p class="note">Enter the PIN once to unlock the remaining Pro questions and lessons in this browser session.</p>
       ${renderTopics(topics, page)}
     </main>
     <script src="/local-pro-access.js" defer></script>

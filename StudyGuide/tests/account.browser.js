@@ -37,7 +37,7 @@ test("username/password signup creates a dashboard and enables cookie-session ch
   }));
   await page.route("**/api/config", route => route.fulfill({ json: {
     authProvider: "mongodb", emailOtpEnabled: false, providers: { stripe: true },
-    plans: { Go: 750, Pro: 2500 }, paypalAmounts: {},
+    plans: { Go: 99, Pro: 199 }, paypalAmounts: {},
   } }));
   await page.route("**/api/checkout", route => {
     payloads.push(route.request().postDataJSON());

@@ -241,7 +241,7 @@ test("course topic notes open explanations only, while interview banks stay in t
   await page.locator(".concept-card").first().waitFor();
   assert.equal(await page.locator(".concept-card").count(), lessons.length);
   assert.equal(await page.locator("#concept-categories [aria-pressed=true]").innerText(), "All");
-  await (await openNavigation(page)).getByRole("link", { name: "Interview Q&A", exact: true }).click();
+  await (await openNavigation(page, "Practice")).getByRole("link", { name: "Interview Q&A", exact: true }).click();
   await page.locator("#interview-subjects .interview-topic-link").first().waitFor();
   const subjects = require("../learning-catalog").COURSES.filter(item => item.kind === "Interview Q&A");
   assert.equal(await page.locator("#interview-subjects .interview-topic-link").count(), subjects.length);

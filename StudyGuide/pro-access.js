@@ -50,16 +50,20 @@
         window.location.assign("/Membership.html#purchase");
         return;
       }
-      const pin = window.prompt("Enter PIN for this Pro question or lesson");
-      if (pin === null || pin === "") return;
+      let pin;
+      if (!access?.active) {
+        pin = window.prompt("Enter the PIN once to unlock the remaining Pro questions and lessons");
+        if (pin === null || pin === "") return;
+      }
       const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        credentials: "same-origin", body: JSON.stringify({ pin, resource }),
+        credentials: "same-origin", body: JSON.stringify(pin ? { pin, resource } : { resource }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not verify the PIN.");
+      if (result.expiresAt) access.active = true;
       if (!button.dataset.pinUrl) {
-        window.alert("PIN verified. Each Pro question or lesson asks for the PIN separately.");
+        window.alert("PIN verified. The remaining Pro questions and lessons will not ask for the PIN again.");
         return;
       }
       const url = new URL(button.dataset.pinUrl, location.href);
@@ -113,7 +117,7 @@
 
   pinState.then(() => {
     document.querySelectorAll("[data-pin-status]").forEach(node => {
-      node.textContent = "Enter the PIN separately for each Pro question or lesson. No website-wide PIN unlock.";
+      node.textContent = "Enter the PIN once to unlock the remaining Pro questions and lessons.";
     });
     document.querySelectorAll("[data-pro-lock]").forEach(button => { button.hidden = true; });
   }).catch(() => {});

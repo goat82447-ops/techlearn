@@ -28,7 +28,7 @@ async function openSite(t, options = {}) {
 test("all website sections share the same header and mark their own destination", async t => {
   const { page, base } = await openSite(t);
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => errors.push(`${page.url()}: ${error.message}`));
   let destinations;
   for (const file of ["index.html", "Subject-QA.html", "AI-Interview.html", "Courses.html", "Concepts.html",
     "Membership.html", "Subjects.html", "Student-Plan.html", "Expert-Plan.html", "Company-Interviews.html",
@@ -52,16 +52,19 @@ test("all website sections share the same header and mark their own destination"
   }
   await page.goto(base);
   const nav = page.getByRole("navigation", { name: "Main navigation", exact: true });
-  await nav.getByRole("link", { name: "AI Interviews", exact: true }).click();
+  await nav.locator("summary").filter({ hasText: "Practice" }).click();
+  await nav.getByRole("link", { name: "AI Interview practice", exact: true }).click();
   assert.equal(new URL(page.url()).pathname, "/AI-Interview.html");
   await page.locator("#start").waitFor();
   assert.equal(await page.locator("#interview-subjects, #course-topics, #concept-results").count(), 0);
+  await nav.locator("summary").filter({ hasText: "Practice" }).click();
   await nav.getByRole("link", { name: "Interview Q&A", exact: true }).click();
   await page.locator("#interview-subjects .interview-topic-link").first().waitFor();
   assert.equal(new URL(page.url()).pathname, "/Subject-QA.html");
   assert.equal(await page.locator("#start, #dsa-compiler, #concept-results").count(), 0);
   assert.equal(await page.locator("[data-learning-sections]").count(), 0);
-  await nav.getByRole("link", { name: "AI Interviews", exact: true }).click();
+  await nav.locator("summary").filter({ hasText: "Practice" }).click();
+  await nav.getByRole("link", { name: "AI Interview practice", exact: true }).click();
   assert.equal(new URL(page.url()).pathname, "/AI-Interview.html");
   assert.deepEqual(errors, []);
 });
@@ -93,6 +96,22 @@ test("all pages keep consistent content gutters on mobile and desktop", async t 
   }
 });
 
+test("desktop navigation keeps search, plans, and account easy to reach", async t => {
+  const { page, base } = await openSite(t, { viewport: { width: 1280, height: 900 } });
+  await page.goto(base);
+  const nav = page.getByRole("navigation", { name: "Main navigation", exact: true });
+  const search = nav.getByRole("search", { name: "Search learning topics" });
+  assert.equal(await search.isVisible(), true);
+  await search.getByRole("searchbox", { name: "Search learning topics" }).fill("Angular");
+  await search.getByRole("button", { name: "Search", exact: true }).click();
+  assert.equal(new URL(page.url()).pathname, "/Subjects.html");
+  assert.equal(new URL(page.url()).searchParams.get("q"), "Angular");
+  await nav.getByRole("link", { name: "Plans & pricing", exact: true }).click();
+  assert.equal(new URL(page.url()).pathname, "/Membership.html");
+  await nav.getByRole("link", { name: "Account / sign in", exact: true }).click();
+  assert.equal(new URL(page.url()).pathname, "/Account.html");
+});
+
 test("mobile navigation supports keyboard dismissal, history, resizing, and separate destinations", async t => {
   const { page, base } = await openSite(t, { viewport: { width: 390, height: 844 } });
   await page.goto(base);
@@ -102,7 +121,8 @@ test("mobile navigation supports keyboard dismissal, history, resizing, and sepa
   await toggle.click();
   assert.equal(await toggle.getAttribute("aria-expanded"), "true");
   await toggle.press("Tab");
-  assert.equal(await nav.getByRole("link", { name: "Home", exact: true }).evaluate(node => node === document.activeElement), true);
+  assert.equal(await nav.getByRole("searchbox", { name: "Search learning topics" })
+    .evaluate(node => node === document.activeElement), true);
   const summary = nav.locator(".site-nav-group > summary").filter({ hasText: "Practice" });
   await summary.click();
   await summary.press("Escape");
@@ -112,7 +132,8 @@ test("mobile navigation supports keyboard dismissal, history, resizing, and sepa
   assert.equal(await nav.isVisible(), false);
   assert.equal(await toggle.evaluate(node => node === document.activeElement), true);
   await toggle.click();
-  await nav.getByRole("link", { name: "AI Interviews", exact: true }).click();
+  await summary.click();
+  await nav.getByRole("link", { name: "AI Interview practice", exact: true }).click();
   await page.locator("#start").waitFor();
   assert.equal(await nav.isVisible(), false);
   await toggle.click();
@@ -128,6 +149,7 @@ test("mobile navigation supports keyboard dismissal, history, resizing, and sepa
       const button = document.querySelector(".site-menu-toggle");
       return button.hidden === (innerWidth > 1100);
     });
+
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, String(width));
     if (width <= 1100) {
       await toggle.click();
@@ -137,9 +159,27 @@ test("mobile navigation supports keyboard dismissal, history, resizing, and sepa
     }
   }
   await toggle.click();
-  await nav.getByRole("link", { name: "Pricing", exact: true }).click();
+  await nav.getByRole("link", { name: "Plans & pricing", exact: true }).click();
   assert.equal(new URL(page.url()).pathname, "/Membership.html");
-  assert.match(await page.locator("main").innerText(), /5,000/);
+  assert.match(await page.locator("main").innerText(), /199/);
+});
+
+test("mobile menu offers topic search and direct learning/account destinations", async t => {
+  const { page, base } = await openSite(t, { viewport: { width: 390, height: 844 } });
+  await page.goto(base);
+  const toggle = page.getByRole("button", { name: "Menu", exact: true });
+  await toggle.click();
+  const nav = page.getByRole("navigation", { name: "Main navigation", exact: true });
+  await nav.getByRole("searchbox", { name: "Search learning topics" }).fill("Angular");
+  await nav.getByRole("button", { name: "Search", exact: true }).click();
+  assert.equal(new URL(page.url()).pathname, "/Subjects.html");
+  assert.equal(new URL(page.url()).searchParams.get("q"), "Angular");
+  await toggle.click();
+  await nav.locator("summary").filter({ hasText: "Learn" }).click();
+  await nav.getByRole("link", { name: "My Learning dashboard", exact: true }).waitFor();
+  assert.equal(await nav.getByRole("link", { name: "Browse topics", exact: true }).count(), 1);
+  await nav.getByRole("link", { name: "Account / sign in", exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
 
 test("navigation remains usable without JavaScript, including protected preview pages", async t => {
@@ -147,7 +187,8 @@ test("navigation remains usable without JavaScript, including protected preview 
   await page.goto(base);
   const nav = page.getByRole("navigation", { name: "Main navigation", exact: true });
   assert.equal(await nav.isVisible(), true);
-  await nav.getByRole("link", { name: "AI Interviews", exact: true }).click();
+  await nav.locator("summary").filter({ hasText: "Practice" }).click();
+  await nav.getByRole("link", { name: "AI Interview practice", exact: true }).click();
   assert.equal(new URL(page.url()).pathname, "/AI-Interview.html");
   await nav.locator("summary").filter({ hasText: "Practice" }).click();
   await nav.getByRole("link", { name: "DSA + Compiler", exact: true }).click();

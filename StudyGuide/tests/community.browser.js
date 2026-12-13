@@ -146,7 +146,7 @@ test("assistant replies after two seconds, keeps suggestion-only answers, and us
   await page.route("**/api/community**", route => route.fulfill({ json: { enabled: false } }));
   await page.route("**/api/config", route => route.fulfill({ json: { plans: { Pro: 1500 }, providers: {}, paypalAmounts: {} } }));
   await page.goto(`${base}/Membership.html`);
-  await page.getByText("₹1,500 one-time", { exact: true }).waitFor();
+  await page.getByText("₹99 one-time", { exact: true }).waitFor();
   await page.locator(".support-launcher").click();
   const panel = page.locator(".support-panel");
   assert.equal(await panel.locator("h2").innerText(), "AskKR7Tech");
@@ -163,7 +163,7 @@ test("assistant replies after two seconds, keeps suggestion-only answers, and us
   assert.equal(await panel.locator(".support-answer").count(), 0);
   await page.clock.fastForward(1);
   await panel.locator(".support-answer").waitFor();
-  assert.match(await panel.locator(".support-answer").innerText(), /1,500/);
+  assert.match(await panel.locator(".support-answer").innerText(), /99/);
   assert.match(await panel.locator(".support-answer").innerText(), /not enabled/);
   assert.equal(await panel.locator(".support-typing").count(), 0);
   await panel.press("Escape");

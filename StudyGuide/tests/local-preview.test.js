@@ -129,8 +129,8 @@ test("offline Version 1 preview authenticates locally, preserves content gates, 
     }
     const config = await invoke(preview, "/api/config");
     assert.deepEqual(config.json.providers, { razorpay: false, stripe: false, paypal: false });
-    assert.equal(config.json.plans.Go, 750);
-    assert.equal(config.json.plans.Pro, 2500);
+    assert.equal(config.json.plans.Go, 99);
+    assert.equal(config.json.plans.Pro, 199);
     assert.equal(externalRequests, 0);
     assert.equal(connections, 0);
   });

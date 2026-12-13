@@ -14,7 +14,7 @@ const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
 const originalFetch = global.fetch;
 const reply = value => ({ ok: true, json: async () => value, text: async () => JSON.stringify(value) });
 const purchase = { id: "purchase-a", user_id: "buyer", tier: "Go", status: "paid", provider: "stripe",
-  amount_minor: 150000, currency: "INR", created_at: "2026-11-14T06:00:00Z",
+  amount_minor: 9900, currency: "INR", created_at: "2026-11-14T06:00:00Z",
   provider_reference: "private-provider-reference", arbitrary_private_field: "must-not-leak" };
 let paid;
 let writes;
@@ -58,7 +58,7 @@ test("purchase history is private, account-scoped and excludes provider referenc
   assert.equal(res.statusCode, 200);
   assert.match(res.headers["Cache-Control"], /private, no-store/);
   assert.equal(res.body.plan, "Free");
-  assert.equal(res.body.purchases[0].amountMinor, 150000);
+  assert.equal(res.body.purchases[0].amountMinor, 9900);
   assert.equal(res.body.purchases[0].plan, "Go");
   assert.doesNotMatch(JSON.stringify(res.body), /must-not-leak|private-provider-reference|user_id/);
   const anonymous = response();

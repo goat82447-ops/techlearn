@@ -39,6 +39,11 @@ module.exports = async function handler(req, res) {
   }
   if (!pinEnabled()) return res.status(503).json({ error: "Pro PIN access is not configured yet. Contact the site owner for access." });
 
+  if (req.method === "POST" && req.body?.resource !== undefined && hasPinProAccess(req)) {
+    try { return res.status(200).json({ verified: true, grant: createGrant(req, req.body.resource) }); }
+    catch { return res.status(400).json({ error: "Choose a supported Pro question or lesson." }); }
+  }
+
   const now = Date.now();
   for (const [key, state] of attempts) {
     if (now >= state.until) attempts.delete(key);
@@ -65,8 +70,11 @@ module.exports = async function handler(req, res) {
   }
   attempts.delete(key);
   if (req.body?.resource !== undefined) {
-    try { return res.status(200).json({ verified: true, grant: createGrant(req, req.body.resource) }); }
-    catch { return res.status(400).json({ error: "Choose a supported Pro question or lesson." }); }
+    try {
+      const expiresAt = Math.floor(now / 1000) + TTL_SECONDS;
+      setCookie(req, res, pinCookie(expiresAt), TTL_SECONDS);
+      return res.status(200).json({ verified: true, grant: createGrant(req, req.body.resource), expiresAt });
+    } catch { return res.status(400).json({ error: "Choose a supported Pro question or lesson." }); }
   }
   const expiresAt = Math.floor(now / 1000) + TTL_SECONDS;
   setCookie(req, res, pinCookie(expiresAt), TTL_SECONDS);

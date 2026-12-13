@@ -184,7 +184,8 @@ test("subject search, saved lists, reviews, and continue-learning work without u
   await page.getByRole("button", { name: "Mark reviewed", exact: true }).click();
   assert.ok(await page.locator("[data-pro-item]").count() > 0);
   assert.equal((await context.cookies()).some(cookie => cookie.name === "kr7_pro"), false);
-  await page.getByRole("link", { name: "My Learning", exact: true }).click();
+  await (await openNavigation(page, "Learn"))
+    .getByRole("link", { name: "My Learning dashboard", exact: true }).click();
   assert.equal(await page.locator("#learning-saved-count").innerText(), "1");
   assert.equal(await page.locator("#learning-reviewed-count").innerText(), "1");
   assert.equal(await page.locator("#learning-week-count").innerText(), "1");
@@ -221,7 +222,7 @@ test("membership handles sign-in requirements, checkout errors, unsafe links, an
   let checkoutMode = "failure";
   const checkoutCalls = [];
   await page.route("**/api/config", route => route.fulfill({
-    json: { providers: { stripe: providersEnabled }, plans: { Pro: 2500 }, paypalAmounts: {} },
+    json: { providers: { stripe: providersEnabled }, plans: { Pro: 199 }, paypalAmounts: {} },
   }));
   await page.route("**/api/checkout", async route => {
     checkoutCalls.push({ body: route.request().postDataJSON(), authorization: route.request().headers().authorization });
@@ -234,7 +235,7 @@ test("membership handles sign-in requirements, checkout errors, unsafe links, an
   await page.goto(`${base}/Membership.html`);
   await page.locator("#membership-provider:not([disabled])").waitFor();
   assert.equal(await page.locator("#membership-buy").isDisabled(), true);
-  assert.match(await page.locator("#membership-price").innerText(), /2,500|2500/);
+  assert.match(await page.locator("#membership-price").innerText(), /199/);
   await page.evaluate(() => localStorage.setItem("visual-memory-lab.auth-session", JSON.stringify({
     access_token: "browser-test-session", expires_at: Math.floor(Date.now() / 1000) + 3600,
   })));
@@ -267,7 +268,7 @@ test("Go and Pro plan selection changes displayed price and submits the matching
   const { page, base } = await openSite(t);
   const calls = [];
   await page.route("**/api/config", route => route.fulfill({ json: {
-    providers: { stripe: true }, plans: { Go: 750, Pro: 2500 }, paypalAmounts: {},
+    providers: { stripe: true }, plans: { Go: 99, Pro: 199 }, paypalAmounts: {},
   } }));
   await page.route("**/api/checkout", route => {
     calls.push(route.request().postDataJSON());
@@ -279,13 +280,13 @@ test("Go and Pro plan selection changes displayed price and submits the matching
   await page.goto(`${base}/Membership.html?plan=Go#purchase`);
   await page.locator("#membership-buy:not([disabled])").waitFor();
   assert.equal(await page.locator("#membership-plan").inputValue(), "Go");
-  assert.match(await page.locator("#membership-price").innerText(), /750/);
+  assert.match(await page.locator("#membership-price").innerText(), /99/);
   assert.match(await page.locator("#membership-price").innerText(), /Go purchase/);
   await page.locator("#membership-acknowledge").check();
   await page.locator("#membership-buy").click();
   await page.getByText("Test checkout remains pending.", { exact: true }).waitFor();
   await page.locator("#membership-plan").selectOption("Pro");
-  assert.match(await page.locator("#membership-price").innerText(), /2,500|2500/);
+  assert.match(await page.locator("#membership-price").innerText(), /199/);
   assert.match(await page.locator("#membership-price").innerText(), /Pro purchase/);
   await page.locator("#membership-buy").click();
   await page.getByText("Test checkout remains pending.", { exact: true }).waitFor();
@@ -300,7 +301,8 @@ test("Interview Q&A navigation opens only its subject bank and preserves separat
     if (url.pathname === "/api/questions") questionRequests.push(url);
   });
   await page.goto(base);
-  await page.getByRole("navigation", { name: "Main navigation" })
+  const nav = await openNavigation(page, "Practice");
+  await nav
     .getByRole("link", { name: "Interview Q&A", exact: true }).click();
   await page.locator("#interview-subjects .interview-topic-link").first().waitFor();
   assert.equal(new URL(page.url()).pathname, "/Subject-QA.html");
@@ -679,7 +681,7 @@ test("short localhost PINs open individual items only, with no reusable browser 
     subjects.filter(item => item.topic === "EF Core").length - 11);
   assert.equal((await context.cookies()).some(cookie => cookie.name === "kr7_local_pro"), false);
   await page.goto(base);
-  await page.getByText("Enter the PIN separately for each Pro question or lesson. No website-wide PIN unlock.", { exact: true }).waitFor();
+  await page.getByText("Enter the PIN once to unlock the remaining Pro questions and lessons.", { exact: true }).waitFor();
   await page.goBack();
   await page.locator(".experience-card.locked").first().waitFor();
   assert.equal(await page.locator(".qa-card").count(), 10);

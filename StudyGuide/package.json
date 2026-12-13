@@ -23,7 +23,8 @@
   "dependencies": {
     "acorn": "^8.15.0",
     "mongodb": "^6.21.0",
-    "parse5": "^7.3.0"
+    "parse5": "^7.3.0",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "playwright": "^1.56.0"

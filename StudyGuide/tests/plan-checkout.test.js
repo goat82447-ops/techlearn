@@ -18,11 +18,11 @@ test.afterEach(() => {
   }
 });
 
-test("Razorpay charges the same 50%-off INR amount stored for the selected membership", async () => {
+test("Razorpay charges the fixed INR amount stored for the selected membership", async () => {
   Object.assign(process.env, { SUPABASE_URL:"https://supabase.test", SUPABASE_ANON_KEY:"test-anon",
     SUPABASE_SERVICE_ROLE_KEY:"test-service", PUBLIC_APP_URL:"https://kr7tech.test",
     RAZORPAY_KEY_ID:"test-key", RAZORPAY_KEY_SECRET:"test-secret", RAZORPAY_WEBHOOK_SECRET:"test-webhook" });
-  for (const [tier, expectedAmount] of [["Go", 75000], ["Pro", 250000]]) {
+  for (const [tier, expectedAmount] of [["Go", 9900], ["Pro", 19900]]) {
     let purchase, link;
     global.fetch = async (url, options = {}) => {
       const parsed = new URL(url);
@@ -48,6 +48,8 @@ test("Razorpay charges the same 50%-off INR amount stored for the selected membe
     assert.equal(link.currency, "INR");
     assert.equal(purchase.currency, "INR");
     assert.equal(link.notes.tier, tier);
+    assert.equal(typeof res.body.qrCode, "string");
+    assert.match(res.body.qrCode, /^data:image\/png;base64,/);
   }
 });
 
@@ -55,7 +57,7 @@ test("verified checkout uses each selected plan's server price, never a client a
   Object.assign(process.env, { SUPABASE_URL: "https://supabase.test", SUPABASE_ANON_KEY: "test-anon",
     SUPABASE_SERVICE_ROLE_KEY: "test-service", STRIPE_SECRET_KEY: "test-stripe",
     STRIPE_WEBHOOK_SECRET: "test-webhook", PUBLIC_APP_URL: "https://kr7tech.test" });
-  for (const [tier, expectedAmount] of [["Go", 75000], ["Pro", 250000]]) {
+  for (const [tier, expectedAmount] of [["Go", 9900], ["Pro", 19900]]) {
     let purchase, providerRequest;
     global.fetch = async (url, options = {}) => {
       const parsed = new URL(url);

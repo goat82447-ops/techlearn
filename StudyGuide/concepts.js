@@ -131,7 +131,7 @@
       });
       pathPanel.append(heading, node("p", path.goal),
         node("p", `Before you start: ${path.prerequisite}`), outline,
-          node("p", "Follow the order below. Pro includes all full lessons. An owner's item PIN opens one lesson separately."));
+          node("p", "Follow the order below. Pro includes all full lessons. Enter the owner's PIN once to unlock the remaining lessons for this browser session."));
     }
     visible.forEach(item => {
       const card = node("article", undefined, "offering-card concept-card");

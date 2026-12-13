@@ -9,12 +9,14 @@ const questionHandler = require("../api/questions");
 const adminHandler = require("../api/admin/entitlements");
 const paypalCaptureHandler = require("../api/paypal/capture");
 const stripeWebhook = require("../api/webhooks/stripe");
+const razorpayWebhook = require("../api/webhooks/razorpay");
 const originalFetch = global.fetch;
 const envNames = [
   "SUPABASE_URL",
   "SUPABASE_ANON_KEY",
   "SUPABASE_SERVICE_ROLE_KEY",
   "STRIPE_WEBHOOK_SECRET",
+  "RAZORPAY_WEBHOOK_SECRET",
   "ADMIN_USER_IDS",
   "PAYPAL_CLIENT_ID",
   "PAYPAL_CLIENT_SECRET",
@@ -196,6 +198,89 @@ test("Stripe rejects an invalid signature without calling the database", async (
   const res = mockResponse();
   await stripeWebhook(req, res);
   assert.equal(res.statusCode, 401);
+  assert.equal(called, false);
+});
+
+test("Razorpay webhook verifies its signature and forwards the exact Go purchase atomically", async () => {
+  const secret = "razorpay-test-secret";
+  const payload = JSON.stringify({
+    event: "payment_link.paid",
+    payload: {
+      payment_link: {
+        entity: {
+          id: "plink_test_123",
+          status: "paid",
+          reference_id: "payment-uuid",
+          amount_paid: 9900,
+          currency: "INR",
+          notes: { payment_id: "payment-uuid", tier: "Go", user_id: "user-uuid" },
+        },
+      },
+    },
+  });
+  const signature = crypto.createHmac("sha256", secret).update(payload).digest("hex");
+  let rpcBody;
+  process.env.SUPABASE_URL = "https://supabase.test";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "service-test";
+  process.env.RAZORPAY_WEBHOOK_SECRET = secret;
+  global.fetch = async (url, options) => {
+    assert.equal(new URL(url).pathname, "/rest/v1/rpc/complete_verified_payment");
+    rpcBody = JSON.parse(options.body);
+    return response(null);
+  };
+  const req = {
+    method: "POST",
+    headers: { "x-razorpay-signature": signature },
+    body: Buffer.from(payload),
+  };
+  const res = mockResponse();
+  await razorpayWebhook(req, res);
+  assert.equal(razorpayWebhook.config.api.bodyParser, false);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(rpcBody, {
+    p_provider: "razorpay",
+    p_provider_reference: "plink_test_123",
+    p_payment_id: "payment-uuid",
+    p_tier: "Go",
+    p_user_id: "user-uuid",
+    p_amount_minor: 9900,
+    p_currency: "INR",
+  });
+});
+
+test("Razorpay rejects invalid signatures and mismatched paid amounts", async () => {
+  process.env.RAZORPAY_WEBHOOK_SECRET = "razorpay-test-secret";
+  let called = false;
+  global.fetch = async () => { called = true; return response(null); };
+
+  const invalid = mockResponse();
+  await razorpayWebhook({
+    method: "POST",
+    headers: { "x-razorpay-signature": "0".repeat(64) },
+    body: Buffer.from('{"event":"payment_link.paid"}'),
+  }, invalid);
+  assert.equal(invalid.statusCode, 401);
+  assert.equal(called, false);
+
+  const payload = JSON.stringify({
+    event: "payment_link.paid",
+    payload: { payment_link: { entity: {
+      id: "plink_test_123",
+      status: "paid",
+      reference_id: "payment-uuid",
+      amount_paid: 1,
+      currency: "INR",
+      notes: { payment_id: "payment-uuid", tier: "Pro", user_id: "user-uuid" },
+    } } },
+  });
+  const signature = crypto.createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET).update(payload).digest("hex");
+  const mismatched = mockResponse();
+  await razorpayWebhook({
+    method: "POST",
+    headers: { "x-razorpay-signature": signature },
+    body: Buffer.from(payload),
+  }, mismatched);
+  assert.equal(mismatched.statusCode, 400);
   assert.equal(called, false);
 });
 

@@ -45,10 +45,10 @@ async function open(page, query, respond) {
   return { element: id => elements.get(id), events, requests, redirects };
 }
 const configuration = { authProvider: "mongodb", providers: { stripe: true },
-  plans: { Go: 750, Pro: 2500 },
+  plans: { Go: 99, Pro: 199 },
   planOffers: {
-    Go:{ currency:"INR", regularAmount:1500, amount:750, discountPercent:50 },
-    Pro:{ currency:"INR", regularAmount:5000, amount:2500, discountPercent:50 },
+    Go:{ currency:"INR", regularAmount:99, amount:99, discountPercent:0 },
+    Pro:{ currency:"INR", regularAmount:199, amount:199, discountPercent:0 },
   } };
 
 test("unavailable checkout exposes a WhatsApp admin contact without enabling payment", async () => {
@@ -94,15 +94,15 @@ test("the INR offer is explained at checkout and never represented as a PayPal U
   const ui = await open("Membership.html", "?plan=Go", async url => ({
     body:url === "/api/config" ? config : { signedIn:true, plan:"Free" },
   }));
-  assert.match(ui.element("membership-price").textContent, /750/);
-  assert.match(ui.element("membership-offer-note").textContent, /50% off.*1,500/);
+  assert.match(ui.element("membership-price").textContent, /99/);
+  assert.match(ui.element("membership-offer-note").textContent, /INR 99|Fixed INR 99/);
   ui.element("membership-provider").value = "paypal";
   ui.element("membership-provider").events.get("change")();
   assert.match(ui.element("membership-price").textContent, /10.00/);
-  assert.match(ui.element("membership-offer-note").textContent, /USD.*does not apply/);
+  assert.match(ui.element("membership-offer-note").textContent, /USD.*(?:does|do) not apply/);
   ui.element("membership-provider").value = "stripe";
   ui.element("membership-provider").events.get("change")();
-  assert.match(ui.element("membership-offer-note").textContent, /50% off/);
+  assert.match(ui.element("membership-offer-note").textContent, /Fixed INR 99|INR 99/);
 });
 
 test("membership preserves the selected plan through signup and submits only an acknowledged, signed-in checkout", async () => {
@@ -145,7 +145,7 @@ test("PayPal capture is requested once and access appears only after owned payme
     if (url === "/api/paypal/capture") return { body: { status: "captured" } };
     checks++;
     return { body: { plan: checks > 1 ? "Go" : "Free", purchases: [{
-      id: "a", plan: "Go", status: checks > 1 ? "paid" : "pending", amountMinor: 150000, currency: "INR",
+      id: "a", plan: "Go", status: checks > 1 ? "paid" : "pending", amountMinor: 9900, currency: "INR",
     }] } };
   });
   assert.equal(ui.requests.filter(item => item.url === "/api/paypal/capture").length, 1);

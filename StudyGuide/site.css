@@ -150,10 +150,12 @@ html[data-theme] .home-hero { background:radial-gradient(ellipse at 90% 10%,colo
   .home-hero { gap:24px; margin:20px 0 8px; padding:24px 20px; border-radius:18px; }
   .home-hero-steps { grid-template-columns:minmax(0,1fr); }
   .home-topic-search > div { flex-direction:column; }
-  .home-topic-search .button { align-self:flex-start; }
+  .home-topic-search input, .home-topic-search .button { width:100%; min-height:50px; }
+  .home-hero .actions .button, .home-path-callout .button { width:100%; }
   .home-goals { grid-template-columns:minmax(0,1fr); }
   .home-topic-grid { grid-template-columns:minmax(0,1fr); gap:14px; }
   .home-topic-card { padding:20px; }
+  .home-goal-card { padding:21px; }
   .hero:not(.home-hero) { padding:48px 20px 32px; }
   .topnav { gap:10px 16px; }
   .content-section { padding:32px 0; }

@@ -115,7 +115,7 @@ test("Google OAuth verifies PKCE, reuses account and checkout sessions, and does
 
   await page.route("**/api/config", route => route.fulfill({ json: {
     supabaseUrl: "https://supabase.test", supabaseAnonKey: "test-anon",
-    providers: { stripe: true }, plans: { Pro: 2500 }, paypalAmounts: {},
+    providers: { stripe: true }, plans: { Pro: 199 }, paypalAmounts: {},
   } }));
   await page.goto(`${base}/Membership.html`);
   await page.locator("#membership-provider:not([disabled])").waitFor();
